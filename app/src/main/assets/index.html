@@ -39,7 +39,7 @@
 const $=id=>document.getElementById(id),bridge=window.SchalPad||null;
 const KEY={A:4,B:5,C:6,D:7,E:8,F:9,G:10,H:11,I:12,J:13,K:14,L:15,M:16,N:17,O:18,P:19,Q:20,R:21,S:22,T:23,U:24,V:25,W:26,X:27,Y:28,Z:29,1:30,2:31,3:32,4:33,5:34,6:35,7:36,8:37,9:38,0:39,ENTER:40,ESC:41,BACKSPACE:42,TAB:43,SPACE:44,CAPS:57,F1:58,F2:59,F3:60,F4:61,F5:62,F6:63,F7:64,F8:65,F9:66,F10:67,F11:68,F12:69,INSERT:73,HOME:74,DELETE:76,END:77,RIGHT:79,LEFT:80,DOWN:81,UP:82,CTRL:224,SHIFT:225,ALT:226};
 const DEFAULT={A:'SHIFT',B:'MOUSE1',X:'SPACE',Y:'F',L1:'Q',R1:'E',L3:'SHIFT',R3:'C',SELECT:'M',START:'ESC'};
-let mapping={...DEFAULT},held={},temp={},mouseButtons=0,moveSens=1,camSens=1,dead=.12,tapSens=1,beginner=false;
+let mapping={...DEFAULT},held={},temp={},mouseButtons=0,moveSens=1,camSens=1,dead=.12,tapSens=1,mode=0;
 try{const saved=JSON.parse(localStorage.getItem('schalpad.gta')||'{}');mapping={...mapping,...(saved.mapping||{})};moveSens=saved.moveSens||1;camSens=saved.camSens||1;dead=saved.dead===undefined?.12:saved.dead;tapSens=saved.tapSens||1;}catch(e){}
 const hx=n=>(n&255).toString(16).padStart(2,'0');
 function status(ok,msg){$('led').classList.toggle('ok',!!ok);$('stateText').textContent=msg;}
@@ -65,10 +65,52 @@ $('mapping').innerHTML=Object.keys(DEFAULT).map(id=>'<div class="mapitem"><small
 function range(id,out,fn,format){$(id).oninput=()=>{let v=Number($(id).value);fn(v);$(out).textContent=format(v);save()};}
 $('moveSens').value=Math.round(moveSens*100);$('camSens').value=Math.round(camSens*100);$('dead').value=Math.round(dead*100);$('tapSens').value=Math.round(tapSens*100);
 range('moveSens','moveOut',v=>moveSens=v/100,v=>v+'%');range('camSens','camOut',v=>camSens=v/100,v=>v+'%');range('dead','deadOut',v=>dead=v/100,v=>v+'%');range('tapSens','tapOut',v=>tapSens=v/100,v=>v+'%');
-$('modeSwitch').onclick=()=>{beginner=!beginner;$('modeSwitch').textContent=beginner?'MANETTE 2 · DÉBUTANT':'MANETTE 1 · ICÔNES';$('A').textContent=beginner?'COURIR':'✕';$('B').textContent=beginner?'TIRER / FRAPPER':'○';$('X').textContent=beginner?'SAUTER':'□';$('Y').textContent=beginner?'MONTER / SORTIR':'△';$('L1').textContent=beginner?'COUVERTURE':'L1 · COUVERTURE';$('L2').textContent=beginner?'VISER':'L2 · VISER';$('R1').textContent=beginner?'ACTION':'R1 · ACTION';$('R2').textContent=beginner?'TIRER':'R2 · TIR';$('UP').textContent=beginner?'AVANCER / ACCÉLÉRER':'▲';$('DOWN').textContent=beginner?'RECULER / FREINER':'▼';$('LEFT').textContent=beginner?'TOURNER À GAUCHE':'◀';$('RIGHT').textContent=beginner?'TOURNER À DROITE':'▶';$('L3').textContent=beginner?'SPRINT':'L3 · SPRINT';$('R3').textContent=beginner?'MÊLÉE':'R3 · MÊLÉE';$('SELECT').textContent=beginner?'CARTE':'SELECT · CARTE';$('START').textContent=beginner?'PAUSE':'START · PAUSE';$('leftStick').querySelector('.sticklabel').textContent=beginner?'CAMÉRA · REGARDER':'CAMÉRA · REGARDER';$('rightStick').querySelector('.sticklabel').textContent=beginner?'DÉPLACEMENT':'DÉPLACEMENT';};
+$('modeSwitch').onclick=()=>{
+mode=(mode+1)%3;
+const labels=[
+['△','○','✕','□','L1 · COUVERTURE','L2 · VISER','R1 · ACTION','R2 · TIR','▲','▼','◀','▶','L3 · SPRINT','R3 · MÊLÉE','SELECT · CARTE','START · PAUSE'],
+['MONTER / SORTIR','TIRER / FRAPPER','COURIR','SAUTER','COUVERTURE','VISER','ACTION','TIRER','AVANCER','RECULER','GAUCHE','DROITE','SPRINT','MÊLÉE','CARTE','PAUSE'],
+['VÉHICULE','TIRER','COURIR','SAUTER','SE COUVRIR','VISER','INTERAGIR','TIRER','AVANCER','FREINER','TOURNER G.','TOURNER D.','SPRINT','COMBAT','CARTE','PAUSE']
+];
+const ids=['Y','B','A','X','L1','L2','R1','R2','UP','DOWN','LEFT','RIGHT','L3','R3','SELECT','START'];
+ids.forEach((id,i)=>$(id).textContent=labels[mode][i]);
+$('modeSwitch').textContent=['MANETTE 1 · ICÔNES','MANETTE 2 · DÉBUTANT','MANETTE 3 · COMMANDES'][mode];
+};
 $('cheatOpen').onclick=()=>$('cheats').classList.add('show');$('cheatClose').onclick=()=>$('cheats').classList.remove('show');
-const cheats=[['Santé + armure','362-555-0100'],['Santé + armes','482-555-0100'],['Armes avancées','486-555-0100'],['Armes simples','486-555-0150'],['Baisser la recherche','267-555-0100'],['Augmenter la recherche','267-555-0150'],['Changer la météo','468-555-0100'],['Hélicoptère Annihilator','359-555-0100'],['Turismo','227-555-0147'],['Comet','227-555-0175'],['SuperGT','227-555-0168'],['Moto NRG-900','625-555-0100']];
-$('cheatList').innerHTML=cheats.map((c,i)=>'<button type="button" class="mapitem cheatItem" data-cheat="'+i+'"><small>'+c[0]+'</small><strong style="font-size:14px;letter-spacing:.08em">'+c[1]+'</strong><span>APPUYER POUR SAISIR LE CODE</span></button>').join('');document.querySelectorAll('[data-cheat]').forEach(el=>{el.onclick=()=>{const number=cheats[Number(el.dataset.cheat)][1].replace(/-/g,'');$('cheats').classList.remove('show');tap('UP');let delay=650;for(const digit of number){setTimeout(()=>tap(digit),delay);delay+=220;}setTimeout(()=>tap('ENTER'),delay+300);status(false,'Code saisi — vérifie le téléphone de Niko');};});
+const cheats=[
+['Santé + armure','362-555-0100'],
+['Santé + armes + munitions','482-555-0100'],
+['Armes avancées','486-555-0100'],
+['Armes simples','486-555-0150'],
+['Baisser la recherche','267-555-0100'],
+['Augmenter la recherche','267-555-0150'],
+['Changer la météo','468-555-0100'],
+['Hélicoptère Annihilator','359-555-0100'],
+['FIB Buffalo','227-555-0100'],
+['Cognoscenti','227-555-0142'],
+['Turismo','227-555-0147'],
+['Comet','227-555-0175'],
+['SuperGT','227-555-0168'],
+['Jetmax','938-555-0100'],
+['Moto NRG-900','625-555-0100'],
+['Moto Sanchez','625-555-0150'],
+['TLAD · Innovation','245-555-0100'],
+['TLAD · Double T Custom','245-555-0125'],
+['TLAD · Hexer','245-555-0150'],
+['TLAD · Hakuchou Custom','245-555-0199'],
+['TLAD · Slamvan','826-555-0100'],
+['TLAD · Gang Burrito','826-555-0150'],
+['TBoGT · Bullet GT','227-555-9666'],
+['TBoGT · APC','272-555-8265'],
+['TBoGT · Poings explosifs','276-555-2666'],
+['TBoGT · Buzzard','359-555-2899'],
+['TBoGT · Parachute','359-555-7272'],
+['TBoGT · Munitions sniper explosives','486-555-2526'],
+['TBoGT · Akuma','625-555-0200'],
+['TBoGT · Vader','625-555-3273'],
+['TBoGT · Floater','938-555-0150']
+];
+$('cheatList').innerHTML=cheats.map((c,i)=>'<button type="button" class="mapitem cheatItem" data-cheat="'+i+'"><small>'+c[0]+'</small><strong style="font-size:14px;letter-spacing:.08em">'+c[1]+'</strong><span>APPUYER POUR SAISIR LE CODE</span></button>').join('');document.querySelectorAll('[data-cheat]').forEach(el=>{el.onclick=()=>{const number=cheats[Number(el.dataset.cheat)][1].replace(/-/g,'');$('cheats').classList.remove('show');tap('UP');setTimeout(()=>tap('UP'),350);let delay=900;for(const digit of number){setTimeout(()=>tap(digit),delay);delay+=220;}setTimeout(()=>tap('ENTER'),delay+300);status(false,'Code saisi — vérifie le téléphone de Niko');};});
 $('reset').onclick=()=>{mapping={...DEFAULT};moveSens=camSens=tapSens=1;dead=.12;save();location.reload()};window.addEventListener('blur',()=>{held={};temp={};mouseButtons=0;sendKeys();sendMouse()});status(false,'Prêt — connecte le Bluetooth');
 })();
 </script></body></html>
