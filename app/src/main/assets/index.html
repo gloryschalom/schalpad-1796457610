@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>SchalPad</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#cfcfcf}
+#pad{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,#1b1b1f,#000 70%)}
+.btn{position:absolute;display:flex;align-items:center;justify-content:center;background:#17171a;border:2px solid #34343a;color:#d8d8dc;font-weight:700;transition:transform .05s,background .05s}
+.btn.on{background:#3a3a44;transform:scale(.93);border-color:#8a8a99}
+/* épaules */
+.sh{top:3vh;width:22vw;height:11vh;border-radius:2vh 2vh 5vh 5vh;font-size:4vh}
+#bL{left:5vw}#bR{right:5vw}
+/* croix */
+.dp{width:12vh;height:12vh;border-radius:2vh}
+#bUp{left:calc(15vw - 6vh);top:20vh}
+#bDown{left:calc(15vw - 6vh);top:44vh}
+#bLeft{left:calc(15vw - 18vh);top:32vh}
+#bRight{left:calc(15vw + 6vh);top:32vh}
+.dp::after{content:"";border:2.4vh solid transparent}
+#bUp::after{border-bottom-color:currentColor;border-top:0}
+#bDown::after{border-top-color:currentColor;border-bottom:0}
+#bLeft::after{border-right-color:currentColor;border-left:0}
+#bRight::after{border-left-color:currentColor;border-right:0}
+/* boutons de face */
+.fc{width:16vh;height:16vh;border-radius:50%;font-size:8vh;line-height:1}
+#bTri{right:calc(15vw - 8vh);top:14vh;color:#4fd18b}
+#bCro{right:calc(15vw - 8vh);top:46vh;color:#6aa8ff}
+#bSqu{right:calc(15vw + 12vh);top:30vh;color:#f08ac0}
+#bCir{right:calc(15vw - 28vh);top:30vh;color:#ff6b6b}
+/* centre */
+.mid{width:11vw;height:6vh;border-radius:3vh;font-size:2.6vh;bottom:6vh}
+#bSel{left:calc(50vw - 12.5vw)}#bSta{left:calc(50vw + 1.5vw)}
+#bHome{left:calc(50vw - 4vh);bottom:15vh;width:8vh;height:8vh;border-radius:50%;font-size:3.6vh}
+/* stick */
+#stickBase{position:absolute;left:calc(30vw - 9vh);bottom:6vh;width:18vh;height:18vh;border-radius:50%;background:#101013;border:2px solid #34343a}
+#stick{position:absolute;left:50%;top:50%;width:10vh;height:10vh;margin:-5vh 0 0 -5vh;border-radius:50%;background:#2a2a31;border:2px solid #6a6a78}
+/* barre d'état */
+#top{position:absolute;left:50%;top:2vh;transform:translateX(-50%);display:flex;gap:1.5vh;align-items:center;z-index:5}
+.mode{height:6vh;padding:0 3vh;border-radius:3vh;background:#17171a;border:2px solid #34343a;color:#9a9aa6;font-size:2.6vh;display:flex;align-items:center}
+.mode.act{background:#e8e8ee;color:#000;border-color:#e8e8ee}
+#dot{width:2vh;height:2vh;border-radius:50%;background:#c0392b}
+#dot.ok{background:#2ecc71}
+#st{font-size:2.3vh;color:#8a8a96;min-width:16vh}
+#sig{position:absolute;right:2vw;bottom:1.5vh;font-size:2.2vh;color:#55555f}
+#go{position:fixed;inset:0;z-index:20;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font-size:4vh}
+#go small{font-size:2.4vh;color:#8a8a96;max-width:70vw;text-align:center;line-height:1.4}
+#rot{display:none;position:fixed;inset:0;z-index:30;background:#000;align-items:center;justify-content:center;font-size:3.5vh;text-align:center;padding:8vw}
+@media (orientation:portrait){#rot{display:flex}}
+/* groupes : taille et position réglables */
+.g{position:absolute;inset:0;pointer-events:none}
+.g>*{pointer-events:auto}
+#gDp{transform-origin:15vw 38vh;scale:var(--sDp,1);translate:var(--xDp,0px) var(--yDp,0px)}
+#gFc{transform-origin:85vw 38vh;scale:var(--sFc,1);translate:var(--xFc,0px) var(--yFc,0px)}
+#stickBase{scale:var(--sSt,1);translate:var(--xSt,0px) var(--ySt,0px)}
+.sh{scale:var(--sSh,1)}
+.mid,#bHome{scale:var(--sMd,1)}
+.btn,#stickBase{opacity:var(--op,1)}
+#pad.edit .btn,#pad.edit #stickBase{outline:2px dashed #8a8a99;outline-offset:3px}
+.mode{height:max(6vh,32px);font-size:max(2.6vh,12px)}
+#st{font-size:max(2.3vh,11px)}#sig{font-size:max(2.2vh,10px)}.mid{font-size:max(2.6vh,11px)}
+/* panneau de réglages */
+#panel{display:none;position:fixed;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,720px);max-height:92vh;overflow:auto;background:#101013f2;border:2px solid #34343a;border-radius:16px;padding:14px 18px;font-size:max(2.4vh,13px)}
+#panel,#panel *{touch-action:pan-y}
+#panel.show{display:block}
+#pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+#panel label{display:block;color:#aeaeb8}
+#panel label b{color:#fff;float:right}
+#panel input[type=range]{width:100%;accent-color:#e8e8ee}
+#rep{margin-top:10px;color:#8a8a96;font-size:max(2.1vh,12px)}
+.pb{display:inline-flex;align-items:center;height:max(6vh,34px);padding:0 16px;border-radius:30px;background:#17171a;border:2px solid #34343a;color:#d8d8dc;margin:8px 8px 0 0;font-size:max(2.4vh,13px)}
+.pb.act{background:#e8e8ee;color:#000}
+#done{display:none;position:fixed;z-index:16;left:50%;bottom:3vh;transform:translateX(-50%);background:#e8e8ee;color:#000}
+</style>
+</head>
+<body>
+<div id="pad">
+  <div id="top">
+    <div class="mode act" id="mUsb" data-mode="usb">Câble USB</div>
+    <div class="mode" id="mBt" data-mode="bluetooth">Bluetooth</div>
+    <div id="dot"></div><div id="st">Mode démo</div>
+    <div class="mode" id="mSet">&#9881; Réglages</div>
+  </div>
+
+  <div class="btn sh" id="bL" data-b="L">L</div>
+  <div class="btn sh" id="bR" data-b="R">R</div>
+
+  <div class="g" id="gDp">
+    <div class="btn dp" id="bUp" data-b="Up"></div>
+    <div class="btn dp" id="bDown" data-b="Down"></div>
+    <div class="btn dp" id="bLeft" data-b="Left"></div>
+    <div class="btn dp" id="bRight" data-b="Right"></div>
+  </div>
+
+  <div class="g" id="gFc">
+    <div class="btn fc" id="bTri" data-b="Tri">&#9651;</div>
+    <div class="btn fc" id="bCir" data-b="Cir">&#9675;</div>
+    <div class="btn fc" id="bCro" data-b="Cro">&#10005;</div>
+    <div class="btn fc" id="bSqu" data-b="Squ">&#9633;</div>
+  </div>
+
+  <div class="btn mid" id="bSel" data-b="Sel">Select</div>
+  <div class="btn mid" id="bSta" data-b="Sta">Start</div>
+  <div class="btn" id="bHome" data-b="Home">&#9679;</div>
+
+  <div id="stickBase"><div id="stick"></div></div>
+  <div id="sig">by Schalom K</div>
+</div>
+
+<div id="panel">
+  <div id="pgrid"></div>
+  <div id="rep">Rapport envoyé : 0000 08 80 80</div>
+  <div>
+    <div class="pb" id="tVib">Vibration</div>
+    <div class="pb" id="tTur">Turbo &#10005; &#9675; &#9633; &#9651;</div>
+    <div class="pb" id="pEdit">Déplacer les boutons</div>
+    <div class="pb" id="pFull">Plein écran</div>
+    <div class="pb" id="pReset">Réinitialiser</div>
+    <div class="pb" id="pClose">Fermer</div>
+  </div>
+</div>
+<div class="pb" id="done">Terminé</div>
+
+<div id="go">SchalPad<small>Touche l'écran pour passer en plein écran et commencer à jouer.</small></div>
+<div id="rot">Tourne ton téléphone en mode paysage</div>
+
+<script>
+(function(){
+  // ---- Indices des boutons dans le rapport (16 bits) ----
+  var BIT={Cro:0,Cir:1,Squ:2,Tri:3,L:4,R:5,Sel:6,Sta:7,Home:8};
+  var HAT={Up:1,Right:2,Down:4,Left:8};
+  var pressed={};      // bouton -> nb de doigts dessus
+  var mask=0, hat=0, ax=0, ay=0, mode="usb", last="";
+  var native=window.SchalPad||null; // pont Java (addJavascriptInterface "SchalPad")
+
+  function el(id){return document.getElementById(id)}
+  var DEF={sDp:1,sFc:1,sSt:1,sSh:1,sMd:1,op:1,vib:1,dz:0.08,gain:1,turbo:0,xDp:0,yDp:0,xFc:0,yFc:0,xSt:0,ySt:0};
+  var cfg={}, tOff=false;
+  for(var q0 in DEF) cfg[q0]=DEF[q0];
+  try{ var sv=JSON.parse(localStorage.getItem("schalpad")||"{}"); for(var q1 in sv) cfg[q1]=sv[q1] }catch(e){}
+  function isEdit(){ return el("pad").classList.contains("edit") }
+  function buzz(ms){ try{ if(cfg.vib && navigator.vibrate) navigator.vibrate(ms) }catch(e){} }
+
+  // ---- Rapport HID : 2 octets boutons, 1 octet croix, 2 octets stick (0..255, 128 = centre) ----
+  function hex(n){ return (n<16?"0":"")+n.toString(16) }
+  function report(){
+    var h=0; // croix -> valeur 0..7 (8 = neutre)
+    var u=hat&1,r=hat&2,d=hat&4,l=hat&8;
+    if(u&&r)h=1;else if(r&&d)h=3;else if(d&&l)h=5;else if(l&&u)h=7;
+    else if(u)h=0;else if(r)h=2;else if(d)h=4;else if(l)h=6;else h=8;
+    var x=Math.round(128+ax*127), y=Math.round(128+ay*127);
+    return hex(mask&255)+hex((mask>>8)&255)+hex(h)+hex(x)+hex(y);
+  }
+  function setStatus(txt,ok){ el("st").textContent=txt; el("dot").className=ok?"ok":"" }
+  function push(){
+    var rep=report();
+    if(rep===last) return; last=rep;
+    var rp=el("rep"); if(rp) rp.textContent="Rapport envoyé : "+rep.slice(0,4)+" "+rep.slice(4,6)+" "+rep.slice(6,8)+" "+rep.slice(8,10);
+    if(native && native.send){ try{ native.send(rep) }catch(e){} }
+  }
+
+  function recompute(){
+    mask=0;hat=0;
+    for(var k in pressed){ if(!pressed[k]) continue;
+      if(BIT[k]!==undefined) mask|=(1<<BIT[k]);
+      if(HAT[k]) hat|=HAT[k];
+    }
+    if(cfg.turbo && tOff) mask&=~15; // turbo : coupe les 4 boutons de face une fois sur deux
+    push();
+  }
+
+  // ---- Boutons : multitouch via Pointer Events ----
+  var ptrBtn={};
+  function down(e){
+    if(isEdit()) return;
+    var b=e.currentTarget.getAttribute("data-b");
+    ptrBtn[e.pointerId]=b; pressed[b]=(pressed[b]||0)+1;
+    e.currentTarget.classList.add("on"); buzz(12); recompute();
+    try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}
+    e.preventDefault();
+  }
+  function up(e){
+    var b=ptrBtn[e.pointerId]; if(!b) return; delete ptrBtn[e.pointerId];
+    pressed[b]=Math.max(0,(pressed[b]||1)-1);
+    if(!pressed[b]) el("b"+b).classList.remove("on");
+    recompute();
+  }
+  var all=document.querySelectorAll("[data-b]");
+  for(var i=0;i<all.length;i++){
+    all[i].addEventListener("pointerdown",down);
+    all[i].addEventListener("pointerup",up);
+    all[i].addEventListener("pointercancel",up);
+    all[i].addEventListener("lostpointercapture",up);
+  }
+
+  // ---- Croix directionnelle : glisser le doigt change de direction ----
+  // (zone commune pour passer d'une flèche à l'autre sans lever le doigt)
+  var dpIds=["Up","Down","Left","Right"], dpPtr={};
+  function dpFromPoint(x,y){
+    for(var i=0;i<4;i++){
+      var r=el("b"+dpIds[i]).getBoundingClientRect(), m=r.width*0.25;
+      if(x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m) return dpIds[i];
+    }
+    return null;
+  }
+  for(var j=0;j<4;j++){
+    el("b"+dpIds[j]).addEventListener("pointermove",function(e){
+      var cur=ptrBtn[e.pointerId]; if(!cur||dpIds.indexOf(cur)<0) return;
+      var n=dpFromPoint(e.clientX,e.clientY);
+      if(n&&n!==cur){
+        pressed[cur]=Math.max(0,pressed[cur]-1); if(!pressed[cur]) el("b"+cur).classList.remove("on");
+        ptrBtn[e.pointerId]=n; pressed[n]=(pressed[n]||0)+1; el("b"+n).classList.add("on"); buzz(8); recompute();
+      }
+    });
+  }
+
+  // ---- Stick analogique ----
+  var base=el("stickBase"), stick=el("stick"), sid=null;
+  function moveStick(e){
+    var r=base.getBoundingClientRect(), R=r.width/2;
+    var dx=e.clientX-(r.left+R), dy=e.clientY-(r.top+R);
+    var dist=Math.sqrt(dx*dx+dy*dy), max=R*0.8;
+    if(dist>max){ dx=dx/dist*max; dy=dy/dist*max }
+    stick.style.transform="translate("+dx+"px,"+dy+"px)";
+    ax=dx/max; ay=dy/max;
+    if(Math.abs(ax)<cfg.dz)ax=0; if(Math.abs(ay)<cfg.dz)ay=0;
+    ax=Math.max(-1,Math.min(1,ax*cfg.gain)); ay=Math.max(-1,Math.min(1,ay*cfg.gain));
+    push();
+  }
+  base.addEventListener("pointerdown",function(e){ if(isEdit()) return; sid=e.pointerId; base.setPointerCapture(e.pointerId); buzz(10); moveStick(e); e.preventDefault() });
+  base.addEventListener("pointermove",function(e){ if(e.pointerId===sid) moveStick(e) });
+  function endStick(e){ if(e.pointerId!==sid) return; sid=null; stick.style.transform="translate(0,0)"; ax=0; ay=0; push() }
+  base.addEventListener("pointerup",endStick);
+  base.addEventListener("pointercancel",endStick);
+
+  // ---- Choix du mode : câble USB ou Bluetooth ----
+  function setMode(m){
+    mode=m;
+    el("mUsb").className="mode"+(m==="usb"?" act":"");
+    el("mBt").className="mode"+(m==="bluetooth"?" act":"");
+    if(native && native.setMode){
+      try{ native.setMode(m) }catch(e){ setStatus("Erreur de mode",false) }
+    } else {
+      setStatus("Mode démo ("+(m==="usb"?"USB":"Bluetooth")+")",false);
+    }
+  }
+  el("mUsb").addEventListener("click",function(){setMode("usb")});
+  el("mBt").addEventListener("click",function(){setMode("bluetooth")});
+
+  // Le Java peut rappeler cette fonction pour afficher l'état de la liaison :
+  // window.onLink(true,"Connecté au PC")  /  window.onLink(false,"En attente du PC…")
+  window.onLink=function(ok,txt){ setStatus(txt||(ok?"Connecté":"Non connecté"),!!ok) };
+
+  // ---- Démarrage : plein écran + paysage ----
+  el("go").addEventListener("pointerdown",function(){
+    var d=document.documentElement;
+    try{ (d.requestFullscreen||d.webkitRequestFullscreen).call(d) }catch(e){}
+    try{ screen.orientation.lock("landscape") }catch(e){}
+    el("go").style.display="none";
+    try{ if(navigator.wakeLock) navigator.wakeLock.request("screen") }catch(e){}
+    setMode(mode);
+  });
+
+  // ---- Réglages : taille, opacité, stick, turbo, déplacement ----
+  function save(){ try{ localStorage.setItem("schalpad",JSON.stringify(cfg)) }catch(e){} }
+  function apply(){
+    var p=el("pad").style;
+    ["sDp","sFc","sSt","sSh","sMd","op"].forEach(function(n){ p.setProperty("--"+n,cfg[n]) });
+    ["Dp","Fc","St"].forEach(function(n){
+      p.setProperty("--x"+n,cfg["x"+n]+"px"); p.setProperty("--y"+n,cfg["y"+n]+"px");
+    });
+  }
+  var rows=[
+    ["sDp","Taille de la croix",0.6,1.8,0.05],
+    ["sFc","Taille des boutons ✕ ○ □ △",0.6,1.8,0.05],
+    ["sSt","Taille du stick",0.6,1.8,0.05],
+    ["sSh","Taille de L / R",0.6,1.8,0.05],
+    ["sMd","Taille de Select / Start / Home",0.6,1.8,0.05],
+    ["op","Opacité des touches",0.25,1,0.05],
+    ["dz","Zone morte du stick",0,0.4,0.02],
+    ["gain","Sensibilité du stick",0.6,1.6,0.05]
+  ];
+  var html="";
+  rows.forEach(function(r){
+    html+='<label>'+r[1]+' <b id="v_'+r[0]+'"></b><input type="range" id="r_'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'"></label>';
+  });
+  el("pgrid").innerHTML=html;
+  function sync(){
+    rows.forEach(function(r){
+      el("r_"+r[0]).value=cfg[r[0]];
+      el("v_"+r[0]).textContent=Math.round(cfg[r[0]]*100)+"%";
+    });
+    el("tVib").className="pb"+(cfg.vib?" act":"");
+    el("tTur").className="pb"+(cfg.turbo?" act":"");
+  }
+  rows.forEach(function(r){
+    el("r_"+r[0]).addEventListener("input",function(e){
+      cfg[r[0]]=parseFloat(e.target.value); apply(); sync(); save();
+    });
+  });
+  el("tVib").onclick=function(){ cfg.vib=cfg.vib?0:1; sync(); save(); if(cfg.vib) buzz(30) };
+  el("tTur").onclick=function(){ cfg.turbo=cfg.turbo?0:1; sync(); save() };
+  el("mSet").onclick=function(){ sync(); el("panel").classList.toggle("show") };
+  el("pClose").onclick=function(){ el("panel").classList.remove("show") };
+  el("pEdit").onclick=function(){
+    el("panel").classList.remove("show"); el("pad").classList.add("edit"); el("done").style.display="inline-flex";
+  };
+  el("done").onclick=function(){ el("pad").classList.remove("edit"); el("done").style.display="none"; save() };
+  el("pFull").onclick=function(){
+    try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen() }catch(e){}
+  };
+  el("pReset").onclick=function(){ for(var q in DEF) cfg[q]=DEF[q]; apply(); sync(); save() };
+
+  // Déplacer la croix, les boutons de face ou le stick (mode "Déplacer les boutons")
+  var G={Dp:el("gDp"),Fc:el("gFc"),St:el("stickBase")}, drag=null;
+  Object.keys(G).forEach(function(k){
+    G[k].addEventListener("pointerdown",function(e){
+      if(!isEdit()) return;
+      drag={k:k,id:e.pointerId,x:e.clientX,y:e.clientY,ox:cfg["x"+k],oy:cfg["y"+k]};
+      try{ G[k].setPointerCapture(e.pointerId) }catch(x){}
+      e.preventDefault();
+    });
+    G[k].addEventListener("pointermove",function(e){
+      if(!drag||drag.id!==e.pointerId||drag.k!==k) return;
+      cfg["x"+k]=drag.ox+e.clientX-drag.x; cfg["y"+k]=drag.oy+e.clientY-drag.y; apply();
+    });
+    G[k].addEventListener("pointerup",function(e){ if(drag&&drag.id===e.pointerId){ drag=null; save() } });
+  });
+
+  // Turbo : les boutons de face maintenus se répètent environ 14 fois par seconde
+  setInterval(function(){
+    var held=pressed.Cro||pressed.Cir||pressed.Squ||pressed.Tri;
+    if(cfg.turbo && held){ tOff=!tOff; recompute() }
+    else if(tOff){ tOff=false; recompute() }
+  },70);
+
+  apply(); sync();
+
+  // Bloquer menu contextuel / zoom
+  document.addEventListener("contextmenu",function(e){e.preventDefault()});
+  document.addEventListener("gesturestart",function(e){e.preventDefault()});
+})();
+</script>
+</body>
+</html>
