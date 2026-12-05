@@ -1,347 +1,69 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>SchalPad</title>
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#08090b">
+<title>SCHAL PAD — GTA IV</title>
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
-html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif;color:#cfcfcf}
-#pad{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,#1b1b1f,#000 70%)}
-.btn{position:absolute;display:flex;align-items:center;justify-content:center;background:#17171a;border:2px solid #34343a;color:#d8d8dc;font-weight:700;transition:transform .05s,background .05s}
-.btn.on{background:#3a3a44;transform:scale(.93);border-color:#8a8a99}
-/* épaules */
-.sh{top:3vh;width:22vw;height:11vh;border-radius:2vh 2vh 5vh 5vh;font-size:4vh}
-#bL{left:5vw}#bR{right:5vw}
-/* croix */
-.dp{width:12vh;height:12vh;border-radius:2vh}
-#bUp{left:calc(15vw - 6vh);top:20vh}
-#bDown{left:calc(15vw - 6vh);top:44vh}
-#bLeft{left:calc(15vw - 18vh);top:32vh}
-#bRight{left:calc(15vw + 6vh);top:32vh}
-.dp::after{content:"";border:2.4vh solid transparent}
-#bUp::after{border-bottom-color:currentColor;border-top:0}
-#bDown::after{border-top-color:currentColor;border-bottom:0}
-#bLeft::after{border-right-color:currentColor;border-left:0}
-#bRight::after{border-left-color:currentColor;border-right:0}
-/* boutons de face */
-.fc{width:16vh;height:16vh;border-radius:50%;font-size:8vh;line-height:1}
-#bTri{right:calc(15vw - 8vh);top:14vh;color:#4fd18b}
-#bCro{right:calc(15vw - 8vh);top:46vh;color:#6aa8ff}
-#bSqu{right:calc(15vw + 12vh);top:30vh;color:#f08ac0}
-#bCir{right:calc(15vw - 28vh);top:30vh;color:#ff6b6b}
-/* centre */
-.mid{width:11vw;height:6vh;border-radius:3vh;font-size:2.6vh;bottom:6vh}
-#bSel{left:calc(50vw - 12.5vw)}#bSta{left:calc(50vw + 1.5vw)}
-#bHome{left:calc(50vw - 4vh);bottom:15vh;width:8vh;height:8vh;border-radius:50%;font-size:3.6vh}
-/* stick */
-#stickBase{position:absolute;left:calc(30vw - 9vh);bottom:6vh;width:18vh;height:18vh;border-radius:50%;background:#101013;border:2px solid #34343a}
-#stick{position:absolute;left:50%;top:50%;width:10vh;height:10vh;margin:-5vh 0 0 -5vh;border-radius:50%;background:#2a2a31;border:2px solid #6a6a78}
-/* barre d'état */
-#top{position:absolute;left:50%;top:2vh;transform:translateX(-50%);display:flex;gap:1.5vh;align-items:center;z-index:5}
-.mode{height:6vh;padding:0 3vh;border-radius:3vh;background:#17171a;border:2px solid #34343a;color:#9a9aa6;font-size:2.6vh;display:flex;align-items:center}
-.mode.act{background:#e8e8ee;color:#000;border-color:#e8e8ee}
-#dot{width:2vh;height:2vh;border-radius:50%;background:#c0392b}
-#dot.ok{background:#2ecc71}
-#st{font-size:2.3vh;color:#8a8a96;min-width:16vh}
-#sig{position:absolute;right:2vw;bottom:1.5vh;font-size:2.2vh;color:#55555f}
-#go{position:fixed;inset:0;z-index:20;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font-size:4vh}
-#go small{font-size:2.4vh;color:#8a8a96;max-width:70vw;text-align:center;line-height:1.4}
-#rot{display:none;position:fixed;inset:0;z-index:30;background:#000;align-items:center;justify-content:center;font-size:3.5vh;text-align:center;padding:8vw}
-@media (orientation:portrait){#rot{display:flex}}
-/* groupes : taille et position réglables */
-.g{position:absolute;inset:0;pointer-events:none}
-.g>*{pointer-events:auto}
-#gDp{transform-origin:15vw 38vh;scale:var(--sDp,1);translate:var(--xDp,0px) var(--yDp,0px)}
-#gFc{transform-origin:85vw 38vh;scale:var(--sFc,1);translate:var(--xFc,0px) var(--yFc,0px)}
-#stickBase{scale:var(--sSt,1);translate:var(--xSt,0px) var(--ySt,0px)}
-.sh{scale:var(--sSh,1)}
-.mid,#bHome{scale:var(--sMd,1)}
-.btn,#stickBase{opacity:var(--op,1)}
-#pad.edit .btn,#pad.edit #stickBase{outline:2px dashed #8a8a99;outline-offset:3px}
-.mode{height:max(6vh,32px);font-size:max(2.6vh,12px)}
-#st{font-size:max(2.3vh,11px)}#sig{font-size:max(2.2vh,10px)}.mid{font-size:max(2.6vh,11px)}
-/* panneau de réglages */
-#panel{display:none;position:fixed;z-index:15;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92vw,720px);max-height:92vh;overflow:auto;background:#101013f2;border:2px solid #34343a;border-radius:16px;padding:14px 18px;font-size:max(2.4vh,13px)}
-#panel,#panel *{touch-action:pan-y}
-#panel.show{display:block}
-#pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
-#panel label{display:block;color:#aeaeb8}
-#panel label b{color:#fff;float:right}
-#panel input[type=range]{width:100%;accent-color:#e8e8ee}
-#rep{margin-top:10px;color:#8a8a96;font-size:max(2.1vh,12px)}
-.pb{display:inline-flex;align-items:center;height:max(6vh,34px);padding:0 16px;border-radius:30px;background:#17171a;border:2px solid #34343a;color:#d8d8dc;margin:8px 8px 0 0;font-size:max(2.4vh,13px)}
-.pb.act{background:#e8e8ee;color:#000}
-#done{display:none;position:fixed;z-index:16;left:50%;bottom:3vh;transform:translateX(-50%);background:#e8e8ee;color:#000}
-</style>
-</head>
-<body>
-<div id="pad">
-  <div id="top">
-    <div class="mode act" id="mUsb" data-mode="usb">Câble USB</div>
-    <div class="mode" id="mBt" data-mode="bluetooth">Bluetooth</div>
-    <div id="dot"></div><div id="st">Mode démo</div>
-    <div class="mode" id="mSet">&#9881; Réglages</div>
-  </div>
-
-  <div class="btn sh" id="bL" data-b="L">L</div>
-  <div class="btn sh" id="bR" data-b="R">R</div>
-
-  <div class="g" id="gDp">
-    <div class="btn dp" id="bUp" data-b="Up"></div>
-    <div class="btn dp" id="bDown" data-b="Down"></div>
-    <div class="btn dp" id="bLeft" data-b="Left"></div>
-    <div class="btn dp" id="bRight" data-b="Right"></div>
-  </div>
-
-  <div class="g" id="gFc">
-    <div class="btn fc" id="bTri" data-b="Tri">&#9651;</div>
-    <div class="btn fc" id="bCir" data-b="Cir">&#9675;</div>
-    <div class="btn fc" id="bCro" data-b="Cro">&#10005;</div>
-    <div class="btn fc" id="bSqu" data-b="Squ">&#9633;</div>
-  </div>
-
-  <div class="btn mid" id="bSel" data-b="Sel">Select</div>
-  <div class="btn mid" id="bSta" data-b="Sta">Start</div>
-  <div class="btn" id="bHome" data-b="Home">&#9679;</div>
-
-  <div id="stickBase"><div id="stick"></div></div>
-  <div id="sig">by Schalom K</div>
-</div>
-
-<div id="panel">
-  <div id="pgrid"></div>
-  <div id="rep">Rapport envoyé : 0000 08 80 80</div>
-  <div>
-    <div class="pb" id="tVib">Vibration</div>
-    <div class="pb" id="tTur">Turbo &#10005; &#9675; &#9633; &#9651;</div>
-    <div class="pb" id="pEdit">Déplacer les boutons</div>
-    <div class="pb" id="pFull">Plein écran</div>
-    <div class="pb" id="pReset">Réinitialiser</div>
-    <div class="pb" id="pClose">Fermer</div>
-  </div>
-</div>
-<div class="pb" id="done">Terminé</div>
-
-<div id="go">SchalPad<small>Touche l'écran pour passer en plein écran et commencer à jouer.</small></div>
-<div id="rot">Tourne ton téléphone en mode paysage</div>
-
+:root{--bg:#08090b;--panel:#121419;--edge:#343941;--ink:#f2f0e9;--muted:#9297a0;--gold:#d0ad70;--red:#a9574d;--alpha:1}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:none}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-family:system-ui,Arial,sans-serif}button{font:inherit;color:inherit}#app{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 120%,#27231c 0,#0d0f12 55%,#060709 100%)}
+#top{position:absolute;z-index:5;left:50%;top:1.2vh;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap}.brand{font-size:clamp(10px,1.7vh,15px);font-weight:950;letter-spacing:.18em;color:var(--gold);margin-right:7px}.brand small{display:block;color:#898d95;font-size:.65em;letter-spacing:.2em;margin-top:2px}.pill,.action{border:1px solid var(--edge);background:linear-gradient(#252930,#111419);border-radius:999px;padding:8px 13px;font-size:clamp(10px,1.5vh,14px);font-weight:800;box-shadow:0 3px 12px #0009}.pill:active,.action:active{border-color:var(--gold);color:#f6dcae}.primary{border-color:#947849;color:#f2d8a4;background:linear-gradient(#453824,#19150f)}#state{font-size:clamp(9px,1.3vh,12px);color:var(--muted);display:flex;align-items:center;gap:6px}#led{width:8px;height:8px;border-radius:50%;background:#99594e}#led.ok{background:#73c48c;box-shadow:0 0 9px #73c48c}
+.padbtn{position:absolute;display:flex;align-items:center;justify-content:center;border:1px solid #555a62;background:linear-gradient(145deg,#2c3037,#111419 70%);box-shadow:inset 0 1px 1px #ffffff20,0 5px 13px #000b;color:#eee;border-radius:15px;font-weight:850;opacity:var(--alpha);text-shadow:0 1px 2px #000}.padbtn.down{border-color:var(--gold);background:linear-gradient(145deg,#51432d,#1b1812);transform:scale(.95);color:#ffe7b8}
+.shoulder{top:10vh;width:16vw;height:8vh;min-height:34px;border-radius:13px 13px 22px 22px;font-size:clamp(11px,2vh,19px)}#L1{left:4vw}#L2{left:21vw}#R1{right:4vw}#R2{right:21vw}
+.face{width:clamp(44px,10.8vh,88px);height:clamp(44px,10.8vh,88px);border-radius:50%;font-size:clamp(19px,4vh,34px)}#Y{right:12vw;top:23vh;color:#e6d5ac}#B{right:5vw;top:39vh;color:#e2a29a}#A{right:12vw;top:55vh}#X{right:19vw;top:39vh;color:#c9b58d}
+.dpad{width:clamp(40px,9vh,74px);height:clamp(40px,9vh,74px);border-radius:12px;font-size:clamp(18px,3.2vh,27px)}#UP{left:14vw;top:26vh}#DOWN{left:14vw;top:48vh}#LEFT{left:7vw;top:37vh}#RIGHT{left:21vw;top:37vh}
+.utility{width:clamp(64px,12vw,112px);height:6vh;min-height:30px;border-radius:12px;font-size:clamp(10px,1.7vh,15px)}#SELECT{left:39vw;bottom:7vh}#START{right:39vw;bottom:7vh}.clickstick{width:clamp(44px,8vh,68px);height:clamp(44px,8vh,68px);border-radius:50%;font-size:clamp(9px,1.4vh,12px)}#L3{left:32vw;bottom:7vh}#R3{right:32vw;bottom:7vh}
+.stick{position:absolute;width:clamp(112px,23vh,190px);height:clamp(112px,23vh,190px);border-radius:50%;border:1px solid #5b6068;background:radial-gradient(circle,#2c3037 0,#171a1f 58%,#0d1014 60%);box-shadow:inset 0 4px 18px #000b,0 8px 20px #0009}.nub{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21% 0 0 -21%;border-radius:50%;border:2px solid #777c85;background:linear-gradient(145deg,#4a5059,#191c21);box-shadow:0 4px 12px #000c,inset 0 1px 1px #ffffff25;pointer-events:none}#leftStick{left:30vw;bottom:4vh}#rightStick{right:29vw;bottom:4vh}.sticklabel{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);font-size:10px;letter-spacing:.15em;color:#898e97;white-space:nowrap}
+#signature{position:absolute;right:1.8vw;bottom:1vh;color:#696e76;font-size:clamp(8px,1.2vh,11px);letter-spacing:.14em}#notice{position:absolute;left:50%;bottom:1vh;transform:translateX(-50%);font-size:clamp(8px,1.2vh,11px);color:#858a92;white-space:nowrap}
+.modal{display:none;position:fixed;z-index:20;inset:5vh 4vw;background:#0b0d10f5;border:1px solid #4a5058;border-radius:17px;padding:15px;overflow:auto;box-shadow:0 20px 80px #000}.modal.show{display:block}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.modalhead strong{color:var(--gold);letter-spacing:.13em}#keyboardGrid{display:grid;grid-template-columns:repeat(10,minmax(26px,1fr));gap:6px}.key{border:1px solid #454b53;border-radius:8px;background:linear-gradient(#272c33,#121519);padding:9px 3px;text-align:center;font-weight:750;font-size:clamp(10px,1.7vh,15px);min-height:35px}.key:active{background:#51442e;border-color:var(--gold)}#settingsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 22px}.setting{border-bottom:1px solid #292e35;padding:4px 0 10px}.setting label{display:flex;justify-content:space-between;color:#c8cbd0;font-size:13px;margin-bottom:7px}.setting output{color:var(--gold);font-weight:850}input[type=range]{width:100%;accent-color:var(--gold)}select{width:100%;padding:7px;background:#1a1e24;color:#eee;border:1px solid #4b515a;border-radius:8px}.mapgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}.mapitem{background:#15191e;border:1px solid #30363e;border-radius:9px;padding:8px}.mapitem small{display:block;color:var(--gold);margin-bottom:5px}
+#startScreen{position:fixed;z-index:30;inset:0;background:#070809f5;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;text-align:center;padding:24px}#startScreen h1{font-size:clamp(24px,5vh,44px);letter-spacing:.18em;margin:0}#startScreen h1 span{color:var(--gold)}#startScreen p{max-width:520px;color:#9da1a8;font-size:14px;line-height:1.5}#launch{padding:13px 25px;font-size:14px}
+@media(orientation:portrait){#app:after{content:'Tourne le téléphone en mode paysage pour jouer.';position:absolute;z-index:50;inset:0;background:#08090b;display:flex;align-items:center;justify-content:center;text-align:center;padding:25px;color:#eee;font-size:18px}}@media(max-height:430px){.stick{width:30vh;height:30vh}#leftStick{left:29vw;bottom:2vh}#rightStick{right:28vw;bottom:2vh}.face{width:13vh;height:13vh}.dpad{width:11vh;height:11vh}}
+</style></head><body>
+<div id="app">
+<header id="top"><div class="brand">SCHAL PAD<small>GTA IV EDITION · BY SCHALOM KINNINNON</small></div><button class="pill primary" id="connect">CONNECTER</button><div id="state"><i id="led"></i><span id="stateText">Hors ligne</span></div><button class="pill" id="keyOpen">CLAVIER</button><button class="pill" id="settingsOpen">RÉGLAGES</button></header>
+<button class="padbtn shoulder" id="L1" data-button="L1">L1 · COUVERTURE</button><button class="padbtn shoulder" id="L2" data-button="L2">L2 · VISER</button><button class="padbtn shoulder" id="R1" data-button="R1">R1 · ACTION</button><button class="padbtn shoulder" id="R2" data-button="R2">R2 · TIR</button>
+<div class="padbtn dpad" id="UP" data-key="UP">▲</div><div class="padbtn dpad" id="DOWN" data-key="DOWN">▼</div><div class="padbtn dpad" id="LEFT" data-key="LEFT">◀</div><div class="padbtn dpad" id="RIGHT" data-key="RIGHT">▶</div>
+<button class="padbtn face" id="Y" data-button="Y">△</button><button class="padbtn face" id="B" data-button="B">○</button><button class="padbtn face" id="A" data-button="A">✕</button><button class="padbtn face" id="X" data-button="X">□</button>
+<div class="stick" id="leftStick"><div class="nub"></div><div class="sticklabel">DÉPLACEMENT</div></div><div class="stick" id="rightStick"><div class="nub"></div><div class="sticklabel">CAMÉRA / SOURIS</div></div>
+<button class="padbtn clickstick" id="L3" data-button="L3">L3 · SPRINT</button><button class="padbtn clickstick" id="R3" data-button="R3">R3 · MÊLÉE</button><button class="padbtn utility" id="SELECT" data-button="SELECT">SELECT · CARTE</button><button class="padbtn utility" id="START" data-button="START">START · PAUSE</button>
+<div id="signature">SCHALOM KINNINNON</div><div id="notice">Bluetooth HID · clavier + souris · aucun logiciel Windows</div></div>
+<section id="keyboard" class="modal"><div class="modalhead"><strong>CLAVIER COMPLET</strong><button class="action" id="keyClose">FERMER</button></div><div id="keyboardGrid"></div></section>
+<section id="settings" class="modal"><div class="modalhead"><strong>RÉGLAGES DE LA MANETTE</strong><button class="action" id="settingsClose">FERMER</button></div><div id="settingsGrid">
+<div class="setting"><label>Sensibilité déplacement <output id="moveOut">100%</output></label><input id="moveSens" type="range" min="35" max="180" value="100"></div>
+<div class="setting"><label>Sensibilité caméra <output id="camOut">100%</output></label><input id="camSens" type="range" min="20" max="250" value="100"></div>
+<div class="setting"><label>Zone morte joystick <output id="deadOut">12%</output></label><input id="dead" type="range" min="0" max="35" value="12"></div>
+<div class="setting"><label>Durée touche tactile <output id="tapOut">100%</output></label><input id="tapSens" type="range" min="50" max="200" value="100"></div></div>
+<h3 style="color:var(--gold);font-size:13px;letter-spacing:.12em;margin:19px 0 7px">PERSONNALISER LES TOUCHES</h3><div id="mapping" class="mapgrid"></div><p style="color:#858b94;font-size:11px;line-height:1.45">Les paramètres sont mémorisés sur le téléphone. Les boutons envoient des touches clavier et des clics souris Bluetooth. Les correspondances sont modifiables selon les commandes configurées dans GTA IV.</p><button class="action" id="reset">RÉINITIALISER</button></section>
+<div id="startScreen"><h1>SCHAL <span>PAD</span></h1><p>ÉDITION GTA IV · Manette tactile Bluetooth pour Lenovo.<br>Connecte SCHAL PAD, puis associe-le dans les paramètres Bluetooth de Windows.</p><button class="action primary" id="launch">DÉMARRER</button><p style="font-size:11px">Android 9+ requis pour Bluetooth HID. Aucun logiciel personnel à installer sur Windows.</p></div>
 <script>
-(function(){
-  // ---- Indices des boutons dans le rapport (16 bits) ----
-  var BIT={Cro:0,Cir:1,Squ:2,Tri:3,L:4,R:5,Sel:6,Sta:7,Home:8};
-  var HAT={Up:1,Right:2,Down:4,Left:8};
-  var pressed={};      // bouton -> nb de doigts dessus
-  var mask=0, hat=0, ax=0, ay=0, mode="usb", last="";
-  var native=window.SchalPad||null; // pont Java (addJavascriptInterface "SchalPad")
-
-  function el(id){return document.getElementById(id)}
-  var DEF={sDp:1,sFc:1,sSt:1,sSh:1,sMd:1,op:1,vib:1,dz:0.08,gain:1,turbo:0,xDp:0,yDp:0,xFc:0,yFc:0,xSt:0,ySt:0};
-  var cfg={}, tOff=false;
-  for(var q0 in DEF) cfg[q0]=DEF[q0];
-  try{ var sv=JSON.parse(localStorage.getItem("schalpad")||"{}"); for(var q1 in sv) cfg[q1]=sv[q1] }catch(e){}
-  function isEdit(){ return el("pad").classList.contains("edit") }
-  function buzz(ms){ try{ if(cfg.vib && navigator.vibrate) navigator.vibrate(ms) }catch(e){} }
-
-  // ---- Rapport HID : 2 octets boutons, 1 octet croix, 2 octets stick (0..255, 128 = centre) ----
-  function hex(n){ return (n<16?"0":"")+n.toString(16) }
-  function report(){
-    var h=0; // croix -> valeur 0..7 (8 = neutre)
-    var u=hat&1,r=hat&2,d=hat&4,l=hat&8;
-    if(u&&r)h=1;else if(r&&d)h=3;else if(d&&l)h=5;else if(l&&u)h=7;
-    else if(u)h=0;else if(r)h=2;else if(d)h=4;else if(l)h=6;else h=8;
-    var x=Math.round(128+ax*127), y=Math.round(128+ay*127);
-    return hex(mask&255)+hex((mask>>8)&255)+hex(h)+hex(x)+hex(y);
-  }
-  function setStatus(txt,ok){ el("st").textContent=txt; el("dot").className=ok?"ok":"" }
-  function push(){
-    var rep=report();
-    if(rep===last) return; last=rep;
-    var rp=el("rep"); if(rp) rp.textContent="Rapport envoyé : "+rep.slice(0,4)+" "+rep.slice(4,6)+" "+rep.slice(6,8)+" "+rep.slice(8,10);
-    if(native && native.send){ try{ native.send(rep) }catch(e){} }
-  }
-
-  function recompute(){
-    mask=0;hat=0;
-    for(var k in pressed){ if(!pressed[k]) continue;
-      if(BIT[k]!==undefined) mask|=(1<<BIT[k]);
-      if(HAT[k]) hat|=HAT[k];
-    }
-    if(cfg.turbo && tOff) mask&=~15; // turbo : coupe les 4 boutons de face une fois sur deux
-    push();
-  }
-
-  // ---- Boutons : multitouch via Pointer Events ----
-  var ptrBtn={};
-  function down(e){
-    if(isEdit()) return;
-    var b=e.currentTarget.getAttribute("data-b");
-    ptrBtn[e.pointerId]=b; pressed[b]=(pressed[b]||0)+1;
-    e.currentTarget.classList.add("on"); buzz(12); recompute();
-    try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}
-    e.preventDefault();
-  }
-  function up(e){
-    var b=ptrBtn[e.pointerId]; if(!b) return; delete ptrBtn[e.pointerId];
-    pressed[b]=Math.max(0,(pressed[b]||1)-1);
-    if(!pressed[b]) el("b"+b).classList.remove("on");
-    recompute();
-  }
-  var all=document.querySelectorAll("[data-b]");
-  for(var i=0;i<all.length;i++){
-    all[i].addEventListener("pointerdown",down);
-    all[i].addEventListener("pointerup",up);
-    all[i].addEventListener("pointercancel",up);
-    all[i].addEventListener("lostpointercapture",up);
-  }
-
-  // ---- Croix directionnelle : glisser le doigt change de direction ----
-  // (zone commune pour passer d'une flèche à l'autre sans lever le doigt)
-  var dpIds=["Up","Down","Left","Right"], dpPtr={};
-  function dpFromPoint(x,y){
-    for(var i=0;i<4;i++){
-      var r=el("b"+dpIds[i]).getBoundingClientRect(), m=r.width*0.25;
-      if(x>=r.left-m&&x<=r.right+m&&y>=r.top-m&&y<=r.bottom+m) return dpIds[i];
-    }
-    return null;
-  }
-  for(var j=0;j<4;j++){
-    el("b"+dpIds[j]).addEventListener("pointermove",function(e){
-      var cur=ptrBtn[e.pointerId]; if(!cur||dpIds.indexOf(cur)<0) return;
-      var n=dpFromPoint(e.clientX,e.clientY);
-      if(n&&n!==cur){
-        pressed[cur]=Math.max(0,pressed[cur]-1); if(!pressed[cur]) el("b"+cur).classList.remove("on");
-        ptrBtn[e.pointerId]=n; pressed[n]=(pressed[n]||0)+1; el("b"+n).classList.add("on"); buzz(8); recompute();
-      }
-    });
-  }
-
-  // ---- Stick analogique ----
-  var base=el("stickBase"), stick=el("stick"), sid=null;
-  function moveStick(e){
-    var r=base.getBoundingClientRect(), R=r.width/2;
-    var dx=e.clientX-(r.left+R), dy=e.clientY-(r.top+R);
-    var dist=Math.sqrt(dx*dx+dy*dy), max=R*0.8;
-    if(dist>max){ dx=dx/dist*max; dy=dy/dist*max }
-    stick.style.transform="translate("+dx+"px,"+dy+"px)";
-    ax=dx/max; ay=dy/max;
-    if(Math.abs(ax)<cfg.dz)ax=0; if(Math.abs(ay)<cfg.dz)ay=0;
-    ax=Math.max(-1,Math.min(1,ax*cfg.gain)); ay=Math.max(-1,Math.min(1,ay*cfg.gain));
-    push();
-  }
-  base.addEventListener("pointerdown",function(e){ if(isEdit()) return; sid=e.pointerId; base.setPointerCapture(e.pointerId); buzz(10); moveStick(e); e.preventDefault() });
-  base.addEventListener("pointermove",function(e){ if(e.pointerId===sid) moveStick(e) });
-  function endStick(e){ if(e.pointerId!==sid) return; sid=null; stick.style.transform="translate(0,0)"; ax=0; ay=0; push() }
-  base.addEventListener("pointerup",endStick);
-  base.addEventListener("pointercancel",endStick);
-
-  // ---- Choix du mode : câble USB ou Bluetooth ----
-  function setMode(m){
-    mode=m;
-    el("mUsb").className="mode"+(m==="usb"?" act":"");
-    el("mBt").className="mode"+(m==="bluetooth"?" act":"");
-    if(native && native.setMode){
-      try{ native.setMode(m) }catch(e){ setStatus("Erreur de mode",false) }
-    } else {
-      setStatus("Mode démo ("+(m==="usb"?"USB":"Bluetooth")+")",false);
-    }
-  }
-  el("mUsb").addEventListener("click",function(){setMode("usb")});
-  el("mBt").addEventListener("click",function(){setMode("bluetooth")});
-
-  // Le Java peut rappeler cette fonction pour afficher l'état de la liaison :
-  // window.onLink(true,"Connecté au PC")  /  window.onLink(false,"En attente du PC…")
-  window.onLink=function(ok,txt){ setStatus(txt||(ok?"Connecté":"Non connecté"),!!ok) };
-
-  // ---- Démarrage : plein écran + paysage ----
-  el("go").addEventListener("pointerdown",function(){
-    var d=document.documentElement;
-    try{ (d.requestFullscreen||d.webkitRequestFullscreen).call(d) }catch(e){}
-    try{ screen.orientation.lock("landscape") }catch(e){}
-    el("go").style.display="none";
-    try{ if(navigator.wakeLock) navigator.wakeLock.request("screen") }catch(e){}
-    setMode(mode);
-  });
-
-  // ---- Réglages : taille, opacité, stick, turbo, déplacement ----
-  function save(){ try{ localStorage.setItem("schalpad",JSON.stringify(cfg)) }catch(e){} }
-  function apply(){
-    var p=el("pad").style;
-    ["sDp","sFc","sSt","sSh","sMd","op"].forEach(function(n){ p.setProperty("--"+n,cfg[n]) });
-    ["Dp","Fc","St"].forEach(function(n){
-      p.setProperty("--x"+n,cfg["x"+n]+"px"); p.setProperty("--y"+n,cfg["y"+n]+"px");
-    });
-  }
-  var rows=[
-    ["sDp","Taille de la croix",0.6,1.8,0.05],
-    ["sFc","Taille des boutons ✕ ○ □ △",0.6,1.8,0.05],
-    ["sSt","Taille du stick",0.6,1.8,0.05],
-    ["sSh","Taille de L / R",0.6,1.8,0.05],
-    ["sMd","Taille de Select / Start / Home",0.6,1.8,0.05],
-    ["op","Opacité des touches",0.25,1,0.05],
-    ["dz","Zone morte du stick",0,0.4,0.02],
-    ["gain","Sensibilité du stick",0.6,1.6,0.05]
-  ];
-  var html="";
-  rows.forEach(function(r){
-    html+='<label>'+r[1]+' <b id="v_'+r[0]+'"></b><input type="range" id="r_'+r[0]+'" min="'+r[2]+'" max="'+r[3]+'" step="'+r[4]+'"></label>';
-  });
-  el("pgrid").innerHTML=html;
-  function sync(){
-    rows.forEach(function(r){
-      el("r_"+r[0]).value=cfg[r[0]];
-      el("v_"+r[0]).textContent=Math.round(cfg[r[0]]*100)+"%";
-    });
-    el("tVib").className="pb"+(cfg.vib?" act":"");
-    el("tTur").className="pb"+(cfg.turbo?" act":"");
-  }
-  rows.forEach(function(r){
-    el("r_"+r[0]).addEventListener("input",function(e){
-      cfg[r[0]]=parseFloat(e.target.value); apply(); sync(); save();
-    });
-  });
-  el("tVib").onclick=function(){ cfg.vib=cfg.vib?0:1; sync(); save(); if(cfg.vib) buzz(30) };
-  el("tTur").onclick=function(){ cfg.turbo=cfg.turbo?0:1; sync(); save() };
-  el("mSet").onclick=function(){ sync(); el("panel").classList.toggle("show") };
-  el("pClose").onclick=function(){ el("panel").classList.remove("show") };
-  el("pEdit").onclick=function(){
-    el("panel").classList.remove("show"); el("pad").classList.add("edit"); el("done").style.display="inline-flex";
-  };
-  el("done").onclick=function(){ el("pad").classList.remove("edit"); el("done").style.display="none"; save() };
-  el("pFull").onclick=function(){
-    try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen() }catch(e){}
-  };
-  el("pReset").onclick=function(){ for(var q in DEF) cfg[q]=DEF[q]; apply(); sync(); save() };
-
-  // Déplacer la croix, les boutons de face ou le stick (mode "Déplacer les boutons")
-  var G={Dp:el("gDp"),Fc:el("gFc"),St:el("stickBase")}, drag=null;
-  Object.keys(G).forEach(function(k){
-    G[k].addEventListener("pointerdown",function(e){
-      if(!isEdit()) return;
-      drag={k:k,id:e.pointerId,x:e.clientX,y:e.clientY,ox:cfg["x"+k],oy:cfg["y"+k]};
-      try{ G[k].setPointerCapture(e.pointerId) }catch(x){}
-      e.preventDefault();
-    });
-    G[k].addEventListener("pointermove",function(e){
-      if(!drag||drag.id!==e.pointerId||drag.k!==k) return;
-      cfg["x"+k]=drag.ox+e.clientX-drag.x; cfg["y"+k]=drag.oy+e.clientY-drag.y; apply();
-    });
-    G[k].addEventListener("pointerup",function(e){ if(drag&&drag.id===e.pointerId){ drag=null; save() } });
-  });
-
-  // Turbo : les boutons de face maintenus se répètent environ 14 fois par seconde
-  setInterval(function(){
-    var held=pressed.Cro||pressed.Cir||pressed.Squ||pressed.Tri;
-    if(cfg.turbo && held){ tOff=!tOff; recompute() }
-    else if(tOff){ tOff=false; recompute() }
-  },70);
-
-  apply(); sync();
-
-  // Bloquer menu contextuel / zoom
-  document.addEventListener("contextmenu",function(e){e.preventDefault()});
-  document.addEventListener("gesturestart",function(e){e.preventDefault()});
+(()=>{'use strict';
+const $=id=>document.getElementById(id),bridge=window.SchalPad||null;
+const KEY={A:4,B:5,C:6,D:7,E:8,F:9,G:10,H:11,I:12,J:13,K:14,L:15,M:16,N:17,O:18,P:19,Q:20,R:21,S:22,T:23,U:24,V:25,W:26,X:27,Y:28,Z:29,1:30,2:31,3:32,4:33,5:34,6:35,7:36,8:37,9:38,0:39,ENTER:40,ESC:41,BACKSPACE:42,TAB:43,SPACE:44,CAPS:57,F1:58,F2:59,F3:60,F4:61,F5:62,F6:63,F7:64,F8:65,F9:66,F10:67,F11:68,F12:69,INSERT:73,HOME:74,DELETE:76,END:77,RIGHT:79,LEFT:80,DOWN:81,UP:82,CTRL:224,SHIFT:225,ALT:226};
+const DEFAULT={A:'SPACE',B:'F',X:'R',Y:'TAB',L1:'Q',R1:'E',L3:'SHIFT',R3:'C',SELECT:'M',START:'ESC'};
+let mapping={...DEFAULT},held={},temp={},mouseButtons=0,moveSens=1,camSens=1,dead=.12,tapSens=1;
+try{const saved=JSON.parse(localStorage.getItem('schalpad.gta')||'{}');mapping={...mapping,...(saved.mapping||{})};moveSens=saved.moveSens||1;camSens=saved.camSens||1;dead=saved.dead===undefined?.12:saved.dead;tapSens=saved.tapSens||1;}catch(e){}
+const hx=n=>(n&255).toString(16).padStart(2,'0');
+function status(ok,msg){$('led').classList.toggle('ok',!!ok);$('stateText').textContent=msg;}
+window.schStatus=status;
+function sendKeys(){let mods=0,keys=[];const add=k=>{let c=KEY[k];if(!c)return;if(c>=224)mods|=1<<(c-224);else if(!keys.includes(c))keys.push(c);};Object.keys(held).forEach(add);Object.keys(temp).forEach(add);let a=[mods,0,...keys.slice(0,6)];while(a.length<8)a.push(0);if(bridge&&bridge.keyboard)bridge.keyboard(a.map(hx).join(''));}
+function sendMouse(dx=0,dy=0){let a=[mouseButtons,Math.max(-127,Math.min(127,Math.round(dx))),Math.max(-127,Math.min(127,Math.round(dy))),0];if(bridge&&bridge.mouse)bridge.mouse(a.map(hx).join(''));}
+function save(){localStorage.setItem('schalpad.gta',JSON.stringify({mapping,moveSens,camSens,dead,tapSens}));}
+function down(k){held[k]=true;sendKeys()}function up(k){delete held[k];sendKeys()}function tap(k){temp[k]=true;sendKeys();setTimeout(()=>{delete temp[k];sendKeys()},Math.max(75,120/tapSens));}
+function button(id,on){if(id==='L2'||id==='R2'){let bit=id==='R2'?1:2;mouseButtons=on?(mouseButtons|bit):(mouseButtons&~bit);sendMouse();return;}let key=mapping[id];if(key){if(on)down(key);else up(key);}}
+document.querySelectorAll('[data-button]').forEach(b=>{let id=b.dataset.button;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');button(id,true);e.preventDefault()});let end=()=>{b.classList.remove('down');button(id,false)};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);});
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{b.setPointerCapture(e.pointerId);b.classList.add('down');down(k);e.preventDefault()});let end=()=>{b.classList.remove('down');up(k)};b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);b.addEventListener('lostpointercapture',end);});
+function stick(id,type){let el=$(id),nub=el.querySelector('.nub'),pid=null,lastX=0,lastY=0;function end(){pid=null;nub.style.transform='translate(0,0)';if(type==='move')['W','A','S','D'].forEach(up);}
+function move(e){if(pid!==e.pointerId)return;let r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.34,dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy);if(d>R){dx=dx/d*R;dy=dy/d*R;}nub.style.transform='translate('+dx+'px,'+dy+'px)';if(type==='move'){['W','A','S','D'].forEach(up);let threshold=Math.min(.85,dead/Math.max(.35,moveSens));if(Math.abs(dx/R)>threshold)down(dx<0?'A':'D');if(Math.abs(dy/R)>threshold)down(dy<0?'W':'S');}else{let mx=(e.clientX-lastX)*camSens,my=(e.clientY-lastY)*camSens;if(mx||my)sendMouse(mx,my);lastX=e.clientX;lastY=e.clientY;}}
+el.addEventListener('pointerdown',e=>{pid=e.pointerId;el.setPointerCapture(pid);lastX=e.clientX;lastY=e.clientY;move(e);e.preventDefault()});el.addEventListener('pointermove',move);el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);}
+stick('leftStick','move');stick('rightStick','camera');
+$('connect').onclick=()=>{if(bridge&&bridge.connect){status(false,'Démarrage Bluetooth…');bridge.connect()}else status(false,'Ouvre l’application Android pour activer Bluetooth HID.')};
+$('launch').onclick=()=>{$('startScreen').style.display='none';if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});};
+$('keyOpen').onclick=()=>$('keyboard').classList.add('show');$('keyClose').onclick=()=>$('keyboard').classList.remove('show');$('settingsOpen').onclick=()=>$('settings').classList.add('show');$('settingsClose').onclick=()=>$('settings').classList.remove('show');
+const keys=['ESC','F1','F2','F3','F4','F5','F6','F7','F8','F9','F10','F11','F12','1','2','3','4','5','6','7','8','9','0','BACKSPACE','TAB','Q','W','E','R','T','Y','U','I','O','P','ENTER','CAPS','A','S','D','F','G','H','J','K','L','SHIFT','Z','X','C','V','B','N','M','CTRL','ALT','SPACE','LEFT','UP','DOWN','RIGHT','HOME','END','INSERT','DELETE'];
+$('keyboardGrid').innerHTML=keys.map(k=>'<button class="key" data-k="'+k+'">'+(k==='SPACE'?'ESPACE':k==='BACKSPACE'?'⌫':k)+'</button>').join('');document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>tap(b.dataset.k));
+const choices=['NONE',...Object.keys(KEY)],names={A:'A · SAUT',B:'B · ENTRER / SORTIR',X:'X · RECHARGER',Y:'Y · SÉLECTION',L1:'L1 · COUVERTURE',R1:'R1 · ACTION',L3:'L3 · SPRINT',R3:'R3 · MÊLÉE',SELECT:'SELECT · CARTE',START:'START · PAUSE'};
+$('mapping').innerHTML=Object.keys(DEFAULT).map(id=>'<div class="mapitem"><small>'+names[id]+'</small><select data-map="'+id+'">'+choices.map(k=>'<option value="'+k+'">'+k+'</option>').join('')+'</select></div>').join('');document.querySelectorAll('[data-map]').forEach(s=>{s.value=mapping[s.dataset.map]||'NONE';s.onchange=()=>{mapping[s.dataset.map]=s.value==='NONE'?'':s.value;save()};});
+function range(id,out,fn,format){$(id).oninput=()=>{let v=Number($(id).value);fn(v);$(out).textContent=format(v);save()};}
+$('moveSens').value=Math.round(moveSens*100);$('camSens').value=Math.round(camSens*100);$('dead').value=Math.round(dead*100);$('tapSens').value=Math.round(tapSens*100);
+range('moveSens','moveOut',v=>moveSens=v/100,v=>v+'%');range('camSens','camOut',v=>camSens=v/100,v=>v+'%');range('dead','deadOut',v=>dead=v/100,v=>v+'%');range('tapSens','tapOut',v=>tapSens=v/100,v=>v+'%');
+$('reset').onclick=()=>{mapping={...DEFAULT};moveSens=camSens=tapSens=1;dead=.12;save();location.reload()};window.addEventListener('blur',()=>{held={};temp={};mouseButtons=0;sendKeys();sendMouse()});status(false,'Prêt — connecte le Bluetooth');
 })();
-</script>
-</body>
-</html>
+</script></body></html>

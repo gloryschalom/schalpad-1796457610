@@ -17,191 +17,160 @@ import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import java.io.OutputStream;
 
 public class MainActivity extends Activity {
-
-    // Descripteur HID : 16 boutons, croix (hat), stick X/Y -> rapport de 5 octets
-    static final int[] DESC = {
-        0x05,0x01, 0x09,0x05, 0xA1,0x01,
-        0x05,0x09, 0x19,0x01, 0x29,0x10, 0x15,0x00, 0x25,0x01, 0x75,0x01, 0x95,0x10, 0x81,0x02,
-        0x05,0x01, 0x09,0x39, 0x15,0x00, 0x25,0x07, 0x75,0x08, 0x95,0x01, 0x81,0x42,
-        0x09,0x30, 0x09,0x31, 0x15,0x00, 0x26,0xFF,0x00, 0x75,0x08, 0x95,0x02, 0x81,0x02,
-        0xC0
+    // Composite HID: report 1 = keyboard (6-key rollover), report 2 = mouse.
+    private static final int[] HID_DESC = {
+        0x05,0x01,0x09,0x06,0xA1,0x01,
+        0x85,0x01,0x05,0x07,0x19,0xE0,0x29,0xE7,0x15,0x00,0x25,0x01,0x75,0x01,0x95,0x08,0x81,0x02,
+        0x95,0x01,0x75,0x08,0x81,0x01,0x95,0x06,0x75,0x08,0x15,0x00,0x25,0x65,0x05,0x07,0x19,0x00,0x29,0x65,0x81,0x00,
+        0xC0,
+        0x05,0x01,0x09,0x02,0xA1,0x01,0x85,0x02,0x09,0x01,0xA1,0x00,
+        0x05,0x09,0x19,0x01,0x29,0x03,0x15,0x00,0x25,0x01,0x95,0x03,0x75,0x01,0x81,0x02,
+        0x95,0x01,0x75,0x05,0x81,0x01,0x05,0x01,0x09,0x30,0x09,0x31,0x09,0x38,0x15,0x81,0x25,0x7F,0x75,0x08,0x95,0x03,0x81,0x06,
+        0xC0,0xC0
     };
 
-    WebView web;
-    BluetoothHidDevice hid;
-    BluetoothDevice host;
-    volatile String mode = "usb";
-    volatile OutputStream usbOut;
+    private WebView web;
+    private BluetoothHidDevice hid;
+    private BluetoothDevice host;
+    private boolean registered;
 
-    static byte[] desc() {
-        byte[] b = new byte[DESC.length];
-        for (int i = 0; i < b.length; i++) b[i] = (byte) DESC[i];
-        return b;
+    private byte[] descriptor() {
+        byte[] out = new byte[HID_DESC.length];
+        for (int i = 0; i < out.length; i++) out[i] = (byte) HID_DESC[i];
+        return out;
     }
 
-    @Override
-    protected void onCreate(Bundle state) {
+    @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         setContentView(web);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        web.addJavascriptInterface(new Bridge(), "SchalPad");
+        WebSettings settings = web.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
         web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new PadBridge(), "SchalPad");
         web.loadUrl("file:///android_asset/index.html");
     }
 
-    @Override
-    public void onWindowFocusChanged(boolean focus) {
-        super.onWindowFocusChanged(focus);
-        if (focus) {
-            getWindow().getDecorView().setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
-        }
+    @Override public void onWindowFocusChanged(boolean focused) {
+        super.onWindowFocusChanged(focused);
+        if (focused) getWindow().getDecorView().setSystemUiVisibility(
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION |
+            View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_STABLE |
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
     }
 
-    // Envoie l'etat de la liaison a la page (point vert / texte)
-    void status(final boolean ok, final String txt) {
-        runOnUiThread(new Runnable() {
-            public void run() {
-                web.evaluateJavascript("window.onLink(" + ok + "," + org.json.JSONObject.quote(txt) + ")", null);
-            }
+    private void status(boolean ok, String message) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.schStatus && window.schStatus(" + ok + "," +
+                org.json.JSONObject.quote(message) + ")", null);
         });
     }
 
-    class Bridge {
-        @JavascriptInterface
-        public void setMode(String m) {
-            mode = m;
-            runOnUiThread(new Runnable() {
-                public void run() { startMode(); }
-            });
-        }
-
-        @JavascriptInterface
-        public void send(String hex) {
-            try {
-                byte[] b = new byte[hex.length() / 2];
-                for (int i = 0; i < b.length; i++) {
-                    b[i] = (byte) Integer.parseInt(hex.substring(2 * i, 2 * i + 2), 16);
-                }
-                if ("bluetooth".equals(mode)) {
-                    if (hid != null && host != null) hid.sendReport(host, 0, b);
-                } else {
-                    OutputStream o = usbOut;
-                    if (o != null) { o.write(b); o.flush(); }
-                }
-            } catch (Exception e) { }
-        }
-    }
-
-    void startMode() {
-        if ("bluetooth".equals(mode)) startBt(); else startUsb();
-    }
-
-    // ---------- Bluetooth (sans root) ----------
-    void startBt() {
+    private void connectHid() {
+        if (Build.VERSION.SDK_INT < 28) { status(false, "Bluetooth HID exige Android 9 ou plus."); return; }
         if (Build.VERSION.SDK_INT >= 31 &&
-            (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED
-             || checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED)) {
-            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT,
-                                            Manifest.permission.BLUETOOTH_ADVERTISE}, 7);
+            (checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED ||
+             checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) != PackageManager.PERMISSION_GRANTED)) {
+            requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_ADVERTISE}, 41);
             return;
         }
-        BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
-        if (ad == null) { status(false, "Pas de Bluetooth sur ce telephone"); return; }
-        if (!ad.isEnabled()) { status(false, "Active le Bluetooth puis touche Bluetooth a nouveau"); return; }
-        if (hid != null) { discoverable(); return; }
+        BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+        if (adapter == null) { status(false, "Bluetooth non disponible sur ce téléphone."); return; }
+        if (!adapter.isEnabled()) { status(false, "Active le Bluetooth puis touche CONNECTER."); return; }
+        if (hid != null && registered) { makeDiscoverable(); return; }
+        status(false, "Préparation du clavier et de la souris Bluetooth…");
         try {
-            ad.getProfileProxy(this, new BluetoothProfile.ServiceListener() {
-                public void onServiceConnected(int profile, BluetoothProfile proxy) {
+            adapter.getProfileProxy(this, new BluetoothProfile.ServiceListener() {
+                @Override public void onServiceConnected(int profile, BluetoothProfile proxy) {
                     try {
                         hid = (BluetoothHidDevice) proxy;
                         BluetoothHidDeviceAppSdpSettings sdp = new BluetoothHidDeviceAppSdpSettings(
-                            "SchalPad", "Manette Schal Tech", "Schal Tech", (byte) 0x08, desc());
-                        hid.registerApp(sdp, null, null, getMainExecutor(), cb);
-                        discoverable();
-                    } catch (Exception e) { status(false, "Erreur Bluetooth HID : " + e.getMessage()); }
+                            "SCHAL PAD", "Clavier et souris de jeu", "SCHALOM KINNINNON", (byte) 0x00, descriptor());
+                        hid.registerApp(sdp, null, null, getMainExecutor(), callback);
+                    } catch (Exception e) { status(false, "Erreur HID : " + e.getMessage()); }
                 }
-                public void onServiceDisconnected(int profile) { hid = null; host = null; }
+                @Override public void onServiceDisconnected(int profile) {
+                    hid = null; host = null; registered = false; status(false, "Service Bluetooth interrompu.");
+                }
             }, BluetoothProfile.HID_DEVICE);
         } catch (Exception e) { status(false, "Erreur Bluetooth : " + e.getMessage()); }
     }
 
-    final BluetoothHidDevice.Callback cb = new BluetoothHidDevice.Callback() {
-        @Override
-        public void onConnectionStateChanged(BluetoothDevice d, int st) {
-            if (st == BluetoothProfile.STATE_CONNECTED) {
-                host = d;
-                status(true, "Connecte au PC");
-            } else if (st == BluetoothProfile.STATE_DISCONNECTED) {
-                if (d != null && d.equals(host)) host = null;
-                status(false, "Deconnecte - appaire SchalPad depuis le PC");
+    private final BluetoothHidDevice.Callback callback = new BluetoothHidDevice.Callback() {
+        @Override public void onAppStatusChanged(BluetoothDevice pluggedDevice, boolean isRegistered) {
+            registered = isRegistered;
+            if (isRegistered) {
+                status(false, "SCHAL PAD visible : associe-le au Lenovo dans les paramètres Bluetooth.");
+                makeDiscoverable();
+            } else status(false, "Service HID arrêté. Touche CONNECTER pour recommencer.");
+        }
+        @Override public void onConnectionStateChanged(BluetoothDevice device, int state) {
+            if (state == BluetoothProfile.STATE_CONNECTED) {
+                host = device;
+                status(true, "Connecté au Lenovo — prêt pour GTA IV.");
+                sendKeyboard("0000000000000000");
+                sendMouse("00000000");
+            } else if (state == BluetoothProfile.STATE_DISCONNECTED) {
+                if (device != null && device.equals(host)) host = null;
+                status(false, "Déconnecté. Reconnecte SCHAL PAD depuis le Lenovo.");
             }
         }
     };
 
-    void discoverable() {
+    private void makeDiscoverable() {
         try {
-            Intent i = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
-            i.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300);
-            startActivity(i);
-            status(false, "Visible 5 min : appaire SchalPad depuis le PC");
-        } catch (Exception e) { status(false, "Impossible de rendre visible : " + e.getMessage()); }
+            Intent intent = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
+            intent.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 300);
+            startActivity(intent);
+        } catch (Exception e) { status(false, "Visibilité Bluetooth impossible : " + e.getMessage()); }
     }
 
-    @Override
-    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
-        super.onRequestPermissionsResult(code, perms, res);
-        if ("bluetooth".equals(mode)) startBt();
+    private byte[] parseHex(String value, int size) {
+        if (value == null || value.length() != size * 2) return null;
+        byte[] out = new byte[size];
+        for (int i = 0; i < size; i++) out[i] = (byte) Integer.parseInt(value.substring(i * 2, i * 2 + 2), 16);
+        return out;
     }
 
-    // ---------- USB (root + noyau avec gadget HID) ----------
-    void startUsb() {
-        status(false, "USB : preparation (root requis)...");
-        new Thread(new Runnable() {
-            public void run() {
-                try {
-                    if (usbOut != null) { status(true, "USB pret"); return; }
-                    StringBuilder esc = new StringBuilder();
-                    for (int x : DESC) esc.append(String.format("\\x%02x", x));
-                    String sh =
-                        "if [ ! -e /dev/hidg0 ]; then "
-                        + "G=$(ls -d /config/usb_gadget/*/ 2>/dev/null | head -1); "
-                        + "[ -z \"$G\" ] && exit 2; "
-                        + "F=${G}functions/hid.schalpad; mkdir -p $F || exit 3; "
-                        + "echo 0 > $F/protocol; echo 0 > $F/subclass; echo 5 > $F/report_length; "
-                        + "printf '" + esc + "' > $F/report_desc || exit 4; "
-                        + "C=$(ls -d ${G}configs/*/ | head -1); ln -sf $F ${C}f_schalpad; "
-                        + "U=$(cat ${G}UDC); echo '' > ${G}UDC; echo $U > ${G}UDC; sleep 1; "
-                        + "fi; [ -e /dev/hidg0 ] || exit 5";
-                    Process p = new ProcessBuilder("su", "-c", sh).redirectErrorStream(true).start();
-                    int code = p.waitFor();
-                    if (code == 2) { status(false, "USB : gadget introuvable (noyau non compatible)"); return; }
-                    if (code != 0) { status(false, "USB : creation de la manette refusee (code " + code + ")"); return; }
-                    Process w = new ProcessBuilder("su", "-c", "cat > /dev/hidg0").start();
-                    usbOut = w.getOutputStream();
-                    status(true, "USB pret : branche le cable au PC");
-                } catch (Exception e) {
-                    status(false, "USB : pas de root - utilise le mode Bluetooth");
-                }
+    private void sendKeyboard(String value) {
+        if (hid == null || host == null || !registered) return;
+        try { byte[] report = parseHex(value, 8); if (report != null) hid.sendReport(host, 1, report); }
+        catch (Exception ignored) { }
+    }
+
+    private void sendMouse(String value) {
+        if (hid == null || host == null || !registered) return;
+        try { byte[] report = parseHex(value, 4); if (report != null) hid.sendReport(host, 2, report); }
+        catch (Exception ignored) { }
+    }
+
+    private final class PadBridge {
+        @JavascriptInterface public void connect() { runOnUiThread(() -> connectHid()); }
+        @JavascriptInterface public void keyboard(String report) { sendKeyboard(report); }
+        @JavascriptInterface public void mouse(String report) { sendMouse(report); }
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == 41) {
+            boolean granted = results.length > 0;
+            for (int result : results) if (result != PackageManager.PERMISSION_GRANTED) granted = false;
+            if (granted) connectHid(); else status(false, "Autorise les permissions Bluetooth.");
+        }
+    }
+
+    @Override protected void onDestroy() {
+        try {
+            if (hid != null) {
+                hid.unregisterApp();
+                BluetoothAdapter.getDefaultAdapter().closeProfileProxy(BluetoothProfile.HID_DEVICE, hid);
             }
-        }).start();
-    }
-
-    @Override
-    protected void onDestroy() {
-        try { if (hid != null) hid.unregisterApp(); } catch (Exception e) { }
+        } catch (Exception ignored) { }
+        hid = null; host = null;
         super.onDestroy();
     }
 }
